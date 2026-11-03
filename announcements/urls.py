@@ -1,0 +1,32 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('announcements/', views.public_list, name='public_list'),
+    path('announcements/<int:pk>/', views.announcement_detail, name='announcement_detail'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('dashboard/admin/', views.admin_dashboard, name='admin_dashboard'),
+    path('dashboard/staff/', views.staff_dashboard, name='staff_dashboard'),
+    path('dashboard/faculty/', views.faculty_dashboard, name='faculty_dashboard'),
+    path('personnel/announcements/', views.personnel_feed, name='personnel_feed'),
+    path('manage/', views.manage_list, name='manage_list'),
+    path('manage/new/', views.announcement_create, name='announcement_create'),
+    path('manage/<int:pk>/edit/', views.announcement_edit, name='announcement_edit'),
+    path('manage/<int:pk>/submit/', views.announcement_submit, name='announcement_submit'),
+    path('manage/<int:pk>/publish/', views.announcement_publish, name='announcement_publish'),
+    path('manage/<int:pk>/archive/', views.announcement_archive, name='announcement_archive'),
+    path('manage/<int:pk>/versions/', views.version_list, name='version_list'),
+    path('manage/<int:pk>/upload/', views.attachment_upload, name='attachment_upload'),
+    path('attachments/<int:pk>/download/', views.attachment_download, name='attachment_download'),
+    path('approvals/', views.approval_list, name='approval_list'),
+    path('approvals/<int:pk>/', views.approval_review, name='approval_review'),
+    path('users/', views.user_list, name='user_list'),
+    path('users/new/', views.user_create, name='user_create'),
+    path('users/<int:pk>/edit/', views.user_edit, name='user_edit'),
+    path('categories/', views.category_list, name='category_list'),
+    path('categories/new/', views.category_create, name='category_create'),
+    path('logs/', views.audit_list, name='audit_list'),
+    path('notifications/', views.notification_list, name='notification_list'),
+    path('notifications/<int:pk>/read/', views.notification_read, name='notification_read'),
+]

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load static %}{% block title %}Home | MSU SND Announcement System{% endblock %}{% block content %}
+<section class="hero" aria-labelledby="hero-heading"><div class="hero-background"></div><div class="hero-shade"></div><div class="page-container hero-inner">
+<div class="hero-copy"><h1 id="hero-heading">MSU SND<br><span>Announcement System V4</span></h1><p>The official platform for university announcements,<br class="desktop-break"> memoranda, and important updates.</p>
+<div class="hero-actions"><a class="btn btn-gold" href="{% url 'public_list' %}">View Announcements</a><a class="btn btn-outline-white" href="{% url 'login' %}">Personnel Login</a></div></div>
+</div><div class="hero-gold-wave"></div></section>
+<section class="page-container feature-row" id="about" aria-label="System features">
+<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#home"></use></svg><h2>Official Announcements</h2><p>University-wide updates<br>and memoranda</p></article>
+<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#search"></use></svg><h2>Organized & Accessible</h2><p>Filter, search, and view<br>announcements easily</p></article>
+<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#user"></use></svg><h2>Secure & Role-Based</h2><p>Controlled access for administrators,<br>staff, and faculty</p></article>
+</section>
+<section class="page-container latest-section"><div class="section-heading-inline"><div><span class="eyebrow">LATEST UNIVERSITY UPDATES</span><h2>Recent Announcements</h2><p>Stay informed about campus activities and important notices.</p></div><a class="btn btn-maroon" href="{% url 'public_list' %}">View All <svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a></div>
+<div class="latest-grid">{% for item in recent %}<article class="latest-card"><span class="tag">{{ item.category.name }}</span><h3><a href="{% url 'announcement_detail' item.pk %}">{{ item.title }}</a></h3><div class="tiny-meta"><svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#calendar"></use></svg>{{ item.published_at|date:'M d, Y' }}</div><p>{{ item.content|truncatewords:24 }}</p><a class="read-inline" href="{% url 'announcement_detail' item.pk %}">Read More <svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a></article>{% empty %}<div class="empty">No public announcements yet. Please check back soon.</div>{% endfor %}</div></section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#760611"><title>{% block title %}MSU SND Announcement System{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=reference-2026-11"></head>
+<body class="{% if show_workspace %}personnel-layout{% else %}public-layout{% endif %}{% if request.resolver_match.url_name == 'login' %} login-page{% endif %}">
+{% with iconfile='icons/ui-icons.svg' %}
+<header class="site-header {% if show_workspace %}workspace-header{% else %}public-header{% endif %}">
+  <div class="header-inner">
+    <a href="{% url 'home' %}" class="brand" aria-label="MSU SND Home"><img src="{% static 'images/reference-emblem.png' %}" class="brand-mark" alt="MSU SND sample emblem"><span class="brand-copy"><strong>Mindanao State University</strong><small>{% if show_workspace %}Announcement System V4{% else %}Sultan Naga Dimaporo{% endif %}</small></span></a>
+    <button class="menu-toggle" type="button" data-menu-toggle aria-controls="site-navigation" aria-expanded="false" aria-label="Toggle navigation"><svg class="ico"><use href="{% static iconfile %}#menu"></use></svg></button>
+    <nav id="site-navigation" class="header-nav" aria-label="Primary navigation">
+      {% if show_workspace %}
+      <a class="header-icon" href="{% url 'notification_list' %}" title="Notifications" aria-label="Notifications"><svg class="ico"><use href="{% static iconfile %}#bell"></use></svg>{% if unread_count %}<span class="notification-counter">{{ unread_count }}</span>{% endif %}</a>
+      <span class="user-identity">{{ user.get_full_name|default:user.username }} <span class="user-role">· {{ portal_role_label }}</span></span>
+      <form action="{% url 'logout' %}" method="post" class="logout-form">{% csrf_token %}<button type="submit" class="header-icon" title="Log out" aria-label="Log out"><svg class="ico"><use href="{% static iconfile %}#logout"></use></svg></button></form>
+      {% else %}
+      <a class="{% if request.resolver_match.url_name == 'home' %}nav-active{% endif %}" href="{% url 'home' %}">Home</a>
+      <a class="{% if request.resolver_match.url_name == 'public_list' or request.resolver_match.url_name == 'announcement_detail' %}nav-active{% endif %}" href="{% url 'public_list' %}">Announcements</a>
+      <a href="{% url 'home' %}#about">About</a>
+      {% if user.is_authenticated %}<a class="login-nav-btn" href="{% url 'dashboard' %}">My Dashboard</a>{% else %}<a class="login-nav-btn" href="{% url 'login' %}">Login</a>{% endif %}
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% if show_workspace %}
+<aside class="app-sidebar" id="app-sidebar"><div class="sidebar-label">MAIN</div>
+<nav class="sidebar-links" aria-label="Personnel menu">
+  <a class="{% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'admin_dashboard' or request.resolver_match.url_name == 'staff_dashboard' or request.resolver_match.url_name == 'faculty_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg class="ico"><use href="{% static iconfile %}#home"></use></svg>Dashboard</a>
+  <a class="{% if request.resolver_match.url_name == 'manage_list' or request.resolver_match.url_name == 'announcement_detail' or request.resolver_match.url_name == 'announcement_edit' %}active{% endif %}" href="{% url 'manage_list' %}"><svg class="ico"><use href="{% static iconfile %}#file"></use></svg>{% if is_portal_admin %}Announcements{% else %}My Submissions{% endif %}</a>
+  {% if is_personnel %}<a class="{% if request.resolver_match.url_name == 'personnel_feed' %}active{% endif %}" href="{% url 'personnel_feed' %}"><svg class="ico"><use href="{% static iconfile %}#file"></use></svg>Announcements for Me</a>{% endif %}
+  <a class="{% if request.resolver_match.url_name == 'announcement_create' %}active{% endif %}" href="{% url 'announcement_create' %}"><svg class="ico"><use href="{% static iconfile %}#edit"></use></svg>Create Announcement</a>
+  {% if is_portal_admin %}
+  <a class="{% if request.resolver_match.url_name == 'approval_list' or request.resolver_match.url_name == 'approval_review' %}active{% endif %}" href="{% url 'approval_list' %}"><svg class="ico"><use href="{% static iconfile %}#clipboard"></use></svg>Submissions</a>
+  <a class="{% if request.resolver_match.url_name == 'category_list' or request.resolver_match.url_name == 'category_create' %}active{% endif %}" href="{% url 'category_list' %}"><svg class="ico"><use href="{% static iconfile %}#folder"></use></svg>Categories</a>
+  <a class="{% if request.resolver_match.url_name == 'user_list' or request.resolver_match.url_name == 'user_create' or request.resolver_match.url_name == 'user_edit' %}active{% endif %}" href="{% url 'user_list' %}"><svg class="ico"><use href="{% static iconfile %}#users"></use></svg>Users</a>
+  <a class="{% if request.resolver_match.url_name == 'audit_list' %}active{% endif %}" href="{% url 'audit_list' %}"><svg class="ico"><use href="{% static iconfile %}#list"></use></svg>Audit Logs</a>
+  {% endif %}
+  <a class="{% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}"><svg class="ico"><use href="{% static iconfile %}#bell"></use></svg>Notifications{% if unread_count %}<span class="sidebar-count">{{ unread_count }}</span>{% endif %}</a>
+</nav><div class="sidebar-bottom"><small>MSU SND</small><span>{{ portal_role_label }} Portal</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="sidebar-logout"><svg class="ico"><use href="{% static iconfile %}#logout"></use></svg> Log out</button></form></div></aside>
+{% endif %}
+<main class="site-main" id="main-content">
+{% if messages %}<div class="message-container">{% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% block content %}{% endblock %}</main>
+{% if not show_workspace %}<footer class="site-footer"><div class="page-container footer-inner"><span><strong>MSU SND</strong> — Mindanao State University – Sultan Naga Dimaporo</span><small>Announcements · Campus Updates · Gmail Notifications</small></div></footer>{% endif %}
+<script>document.addEventListener('DOMContentLoaded',function(){var btn=document.querySelector('[data-menu-toggle]');if(btn){btn.addEventListener('click',function(){var open=document.body.classList.toggle('mobile-nav-open');btn.setAttribute('aria-expanded',String(open));});}var toggle=document.querySelector('[data-password-toggle]');if(toggle){toggle.addEventListener('click',function(){var inp=document.getElementById('id_password');if(inp){inp.type=inp.type==='password'?'text':'password';toggle.setAttribute('aria-label',inp.type==='password'?'Show password':'Hide password');}});}});</script>
+{% endwith %}</body></html>
