@@ -25,7 +25,8 @@ class AnnouncementFlowTests(TestCase):
     def test_staff_only_never_public(self):
         item = self.make(audience='staff', is_public=False)
         self.assertEqual(self.client.get(reverse('announcement_detail', args=[item.pk])).status_code, 404)
-        self.assertNotContains(self.client.get(reverse('public_list')), 'Campus Update')
+        public_page = self.client.get(reverse('public_list'))
+        self.assertNotContains(public_page, reverse('announcement_detail', args=[item.pk]))
 
     def test_expired_announcement_hidden(self):
         item = self.make()
@@ -81,6 +82,127 @@ class AnnouncementFlowTests(TestCase):
         self.assertEqual(self.client.get(reverse('version_list', args=[item.pk])).status_code, 403)
 
 
+class ExtendedCrudAndWorkflowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(name='Student Services')
+        cls.admin = User.objects.create_user(username='chief', email='chief@example.test',
+                                             password='GoodPass12345!', role='admin')
+        cls.staff = User.objects.create_user(username='submitter', email='submitter@example.test',
+                                             password='GoodPass12345!', role='staff')
+        cls.faculty = User.objects.create_user(username='reviewer', email='reviewer@example.test',
+                                               password='GoodPass12345!', role='faculty')
+
+    def make(self, author=None, status='draft'):
+        return Announcement.objects.create(title='Office Notice', content='Updates',
+            category=self.category, audience='students', status=status,
+            created_by=author or self.staff)
+
+    def test_draft_delete_requires_post_and_ownership(self):
+        item = self.make()
+        self.client.force_login(self.staff)
+        url = reverse('announcement_delete', args=[item.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertTrue(Announcement.objects.filter(pk=item.pk).exists())
+        self.client.force_login(self.faculty)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post(url).status_code, 302)
+        self.assertFalse(Announcement.objects.filter(pk=item.pk).exists())
+
+    def test_reviewed_announcement_cannot_be_deleted(self):
+        item = self.make(status='pending')
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('announcement_delete', args=[item.pk])).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('announcement_delete', args=[item.pk])).status_code, 403)
+        self.assertTrue(Announcement.objects.filter(pk=item.pk).exists())
+
+    def test_admin_cannot_bypass_approval_of_staff_submissions(self):
+        item = self.make(status='pending')
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('announcement_publish', args=[item.pk])).status_code, 403)
+        item.refresh_from_db()
+        self.assertEqual(item.status, 'pending')
+        self.client.post(reverse('approval_review', args=[item.pk]), {'decision':'approve', 'note':'Approved'})
+        self.assertEqual(self.client.post(reverse('announcement_publish', args=[item.pk])).status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual(item.status, 'published')
+        self.assertEqual(self.client.post(reverse('announcement_publish', args=[item.pk])).status_code, 403)
+
+    def test_admin_can_publish_own_draft(self):
+        item = self.make(author=self.admin)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('announcement_publish', args=[item.pk])).status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual(item.status, 'published')
+
+    def test_category_edit_delete_and_protected_references(self):
+        cat = Category.objects.create(name='Temporary')
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('category_edit', args=[cat.pk]), {
+            'name': 'Renamed', 'description':'For testing'}).status_code, 302)
+        cat.refresh_from_db()
+        self.assertEqual(cat.name, 'Renamed')
+        used = self.client.post(reverse('category_delete', args=[self.category.pk]))
+        self.assertRedirects(used, reverse('category_list'))
+        self.assertFalse(Category.objects.filter(pk=self.category.pk).exists())
+        self.assertEqual(self.client.post(reverse('category_delete', args=[cat.pk])).status_code, 302)
+        self.assertFalse(Category.objects.filter(pk=cat.pk).exists())
+
+    def test_category_protected_from_deletion_if_referenced(self):
+        self.make()
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('category_delete', args=[self.category.pk])).status_code, 302)
+        self.assertTrue(Category.objects.filter(pk=self.category.pk).exists())
+
+    def test_form_validation_prevents_missing_title(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse('announcement_create'), {
+            'title': '', 'content': 'Body', 'category': self.category.pk,
+            'audience': 'students', 'priority': 'normal',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context['form'], 'title', 'This field is required.')
+        self.assertEqual(Announcement.objects.count(), 0)
+
+    def test_form_validation_blocks_public_staff_only_post(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse('announcement_create'), {
+            'title': 'Restricted', 'content': 'Body', 'category': self.category.pk,
+            'audience': 'staff', 'priority': 'normal', 'is_public': 'on',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('is_public', response.context['form'].errors)
+        self.assertEqual(Announcement.objects.count(), 0)
+
+    def test_submission_is_post_only(self):
+        item = self.make()
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('announcement_submit', args=[item.pk])).status_code, 405)
+        item.refresh_from_db()
+        self.assertEqual(item.status, 'draft')
+
+    def test_staff_cannot_edit_or_delete_categories(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('category_edit', args=[self.category.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('category_delete', args=[self.category.pk])).status_code, 403)
+
+    def test_public_only_sees_published_public_audience(self):
+        public = self.make(author=self.admin, status='published')
+        public.is_public = True
+        public.published_at = timezone.now()
+        public.save()
+        private = self.make(status='published')
+        private.audience = 'staff'
+        private.is_public = False
+        private.published_at = timezone.now()
+        private.save()
+        page = self.client.get(reverse('public_list'))
+        self.assertContains(page, reverse('announcement_detail', args=[public.pk]))
+        self.assertNotContains(page, reverse('announcement_detail', args=[private.pk]))
+
+
 from django.test import override_settings
 from django.core import mail
 from .services import notify
@@ -111,6 +233,9 @@ class RolePortalFlowTests(TestCase):
         cls.superuser = User.objects.create_superuser(
             username='rootadmin', email='rootadmin@example.test', password='StrongPassword123!'
         )
+        # Reproduce an old database row whose superuser role was left at Staff.
+        User.objects.filter(pk=cls.superuser.pk).update(role='staff')
+        cls.superuser.refresh_from_db()
         cls.staff = User.objects.create_user(
             username='staffportal', email='staffportal@example.test', password='StrongPassword123!', role='staff'
         )
@@ -129,6 +254,12 @@ class RolePortalFlowTests(TestCase):
             title='Staff private draft', content='Draft details', category=cls.category,
             created_by=cls.staff, audience='staff', status='draft'
         )
+
+    def test_new_superuser_uses_admin_role(self):
+        fresh = User.objects.create_superuser(username='newroot', email='newroot@example.test',
+                                             password='StrongPassword123!')
+        self.assertEqual(fresh.role, User.Role.ADMIN)
+        self.assertTrue(fresh.is_staff)
 
     def test_existing_superuser_with_staff_role_has_admin_portal(self):
         self.assertEqual(self.superuser.role, 'staff')  # old default in existing schema

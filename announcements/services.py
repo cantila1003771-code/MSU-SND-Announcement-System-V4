@@ -82,9 +82,14 @@ def can_edit(user, announcement):
 def can_publish(user, announcement):
     if not user.is_authenticated or not user.is_active:
         return False
-    if user.is_superuser or user.role == User.Role.ADMIN:
-        return True
-    return False
+    if not (user.is_superuser or user.role == User.Role.ADMIN):
+        return False
+    # A staff/faculty submission must be approved first. Administrators may
+    # publish their own drafts, or approved submissions from any author.
+    return announcement.status == Announcement.Status.APPROVED or (
+        announcement.status == Announcement.Status.DRAFT and
+        announcement.created_by_id == user.pk
+    )
 
 
 def publish(announcement, actor, request):

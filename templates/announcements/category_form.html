@@ -1,1 +1,7 @@
-{% extends 'base.html' %}{% block content %}<section class="page-container workspace-section narrow"><div class="panel form-panel"><h1>Create Category</h1><form method="post">{% csrf_token %}{% include 'announcements/form_fields.html' %}<button class="btn btn-maroon">Save Category</button></form></div></section>{% endblock %}
+{% extends 'base.html' %}{% block content %}
+<section class="page-container workspace-section narrow"><div class="panel form-panel">
+<h1>{% if editing %}Edit Category{% else %}Create Category{% endif %}</h1>
+<form method="post">{% csrf_token %}{% include 'announcements/form_fields.html' %}
+<button class="btn btn-maroon" type="submit">Save Category</button>
+<a class="btn btn-muted" href="{% url 'category_list' %}">Cancel</a></form>
+</div></section>{% endblock %}

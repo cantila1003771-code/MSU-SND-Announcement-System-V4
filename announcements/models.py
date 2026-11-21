@@ -1,6 +1,14 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
+
+
+class PortalUserManager(UserManager):
+    """Keep new Django superusers aligned with the V4 Administrator role."""
+
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields['role'] = 'admin'
+        return super().create_superuser(username, email=email, password=password, **extra_fields)
 
 
 class User(AbstractUser):
@@ -11,6 +19,7 @@ class User(AbstractUser):
 
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.STAFF)
     email = models.EmailField(unique=True)
+    objects = PortalUserManager()
 
     @property
     def portal_role(self):
@@ -89,7 +98,7 @@ class Announcement(models.Model):
 
     class Meta:
         ordering = ['-created_at']
-        indexes = [models.Index(fields=['status', 'audience', 'published_at'])]
+        indexes = [models.Index(fields=['status', 'audience', 'published_at'], name='announce_status_aud_idx')]
 
     @property
     def is_current(self):

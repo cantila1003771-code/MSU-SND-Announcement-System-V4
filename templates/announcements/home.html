@@ -1,13 +1,58 @@
-{% extends 'base.html' %}{% load static %}{% block title %}Home | MSU SND Announcement System{% endblock %}{% block content %}
-<section class="hero" aria-labelledby="hero-heading"><div class="hero-background"></div><div class="hero-shade"></div><div class="page-container hero-inner">
-<div class="hero-copy"><h1 id="hero-heading">MSU SND<br><span>Announcement System V4</span></h1><p>The official platform for university announcements,<br class="desktop-break"> memoranda, and important updates.</p>
-<div class="hero-actions"><a class="btn btn-gold" href="{% url 'public_list' %}">View Announcements</a><a class="btn btn-outline-white" href="{% url 'login' %}">Personnel Login</a></div></div>
-</div><div class="hero-gold-wave"></div></section>
-<section class="page-container feature-row" id="about" aria-label="System features">
-<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#home"></use></svg><h2>Official Announcements</h2><p>University-wide updates<br>and memoranda</p></article>
-<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#search"></use></svg><h2>Organized & Accessible</h2><p>Filter, search, and view<br>announcements easily</p></article>
-<article class="feature-card"><svg class="feature-icon"><use href="{% static 'icons/ui-icons.svg' %}#user"></use></svg><h2>Secure & Role-Based</h2><p>Controlled access for administrators,<br>staff, and faculty</p></article>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Home | MSU SND Announcement System{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home-landing.css' %}?v=landing-20261121-1">{% endblock %}
+{% block content %}
+<section class="landing-hero" aria-labelledby="landing-title">
+  <div class="landing-photo" aria-hidden="true"></div>
+  <div class="landing-hero-shade" aria-hidden="true"></div>
+  <div class="landing-container landing-hero-content">
+    <p class="landing-eyebrow">MSU Sultan Naga Dimaporo</p>
+    <h1 id="landing-title">Announcement<br>System</h1>
+    <p class="landing-description">The official platform for timely, organized, and reliable announcements for the MSU SND community.</p>
+    <div class="landing-actions">
+      <a href="{% url 'public_list' %}" class="landing-button landing-button-primary">
+        <svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#megaphone"></use></svg>
+        View Announcements
+      </a>
+      <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}" class="landing-button landing-button-secondary">
+        <svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#user"></use></svg>
+        {% if user.is_authenticated %}My Dashboard{% else %}User Login{% endif %}
+      </a>
+    </div>
+  </div>
+  <svg class="landing-wave" viewBox="0 0 1400 56" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffcf27" d="M0,19 C140,5 266,30 394,38 C544,46 725,34 880,49 C1030,60 1210,44 1400,21 L1400,56 L0,56 Z"/><path fill="#ffffff" d="M0,42 C156,33 260,52 418,55 C615,60 757,50 931,53 C1092,55 1218,44 1400,35 L1400,56 L0,56 Z"/></svg>
 </section>
-<section class="page-container latest-section"><div class="section-heading-inline"><div><span class="eyebrow">LATEST UNIVERSITY UPDATES</span><h2>Recent Announcements</h2><p>Stay informed about campus activities and important notices.</p></div><a class="btn btn-maroon" href="{% url 'public_list' %}">View All <svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a></div>
-<div class="latest-grid">{% for item in recent %}<article class="latest-card"><span class="tag">{{ item.category.name }}</span><h3><a href="{% url 'announcement_detail' item.pk %}">{{ item.title }}</a></h3><div class="tiny-meta"><svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#calendar"></use></svg>{{ item.published_at|date:'M d, Y' }}</div><p>{{ item.content|truncatewords:24 }}</p><a class="read-inline" href="{% url 'announcement_detail' item.pk %}">Read More <svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a></article>{% empty %}<div class="empty">No public announcements yet. Please check back soon.</div>{% endfor %}</div></section>
+
+<section class="landing-news landing-container" id="about" aria-labelledby="landing-news-heading">
+  <div class="landing-section-head">
+    <div class="landing-section-label">
+      <svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#megaphone"></use></svg>
+      <h2 id="landing-news-heading">Latest Announcements</h2>
+    </div>
+    <a href="{% url 'public_list' %}" class="landing-view-all">View All <svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a>
+  </div>
+  <div class="landing-news-grid">
+    {% for item in recent %}
+    <article class="landing-news-card">
+      <div>
+        {% if item.priority == 'important' or item.priority == 'urgent' %}
+          <span class="landing-news-badge landing-badge-important">{{ item.get_priority_display }}</span>
+        {% else %}
+          <span class="landing-news-badge {% cycle 'landing-badge-academic' 'landing-badge-general' 'landing-badge-academic' %}">{{ item.category.name }}</span>
+        {% endif %}
+        <h3><a href="{% url 'announcement_detail' item.pk %}">{{ item.title }}</a></h3>
+        <div class="landing-news-meta">
+          <span><svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#calendar"></use></svg>{{ item.published_at|date:'M d, Y' }}</span>
+          <span class="landing-audience"><svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#user"></use></svg>{{ item.get_audience_display }}</span>
+        </div>
+        <p>{{ item.content|striptags|truncatechars:108 }}</p>
+      </div>
+      <a class="landing-card-arrow" href="{% url 'announcement_detail' item.pk %}" aria-label="Read {{ item.title }}"><svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#arrow-right"></use></svg></a>
+    </article>
+    {% empty %}
+      <div class="landing-no-news"><svg class="landing-icon" aria-hidden="true"><use href="{% static 'icons/ui-icons.svg' %}#megaphone"></use></svg><p>No public announcements yet. Please check back soon.</p></div>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

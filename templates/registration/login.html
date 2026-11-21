@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load static %}{% block title %}Personnel Login | MSU SND{% endblock %}{% block content %}
 <section class="login-scene"><div class="login-bg"></div><div class="login-overlay"></div><div class="login-gold-wave"></div>
-<div class="login-card"><img class="login-emblem" src="{% static 'images/reference-emblem.png' %}" alt="MSU SND sample emblem"><h1>MSU SND</h1><h2>Announcement System V4</h2><h3>Personnel Login</h3>
+<div class="login-card"><img class="login-emblem" src="{% static 'images/reference-emblem.png' %}" alt="MSU SND sample emblem"><h1>MSU SND</h1><h2>Announcement System</h2><h3>Personnel Login</h3>
 {% if form.errors %}<div class="notice error">Incorrect username or password. Please try again.</div>{% endif %}
 <form method="post" class="login-form">{% csrf_token %}
 <label class="sr-only" for="id_username">Username</label><div class="login-input-wrap"><svg class="ico"><use href="{% static 'icons/ui-icons.svg' %}#user"></use></svg><input id="id_username" name="username" placeholder="Username" autocomplete="username" maxlength="150" required autofocus></div>

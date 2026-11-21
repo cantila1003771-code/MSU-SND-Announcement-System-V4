@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block content %}
+<section class="page-container workspace-section narrow"><div class="panel form-panel">
+<h1>Confirm Delete</h1>
+<p>Are you sure you want to permanently delete this {{ kind }}: <strong>{{ item_name }}</strong>?</p>
+<p>This action cannot be undone. Published and reviewed announcements should be archived instead.</p>
+<form method="post">{% csrf_token %}
+<button class="btn btn-danger" type="submit">Yes, Delete</button>
+{% if cancel_pk %}<a class="btn btn-muted" href="{% url cancel_url cancel_pk %}">Cancel</a>
+{% else %}<a class="btn btn-muted" href="{% url cancel_url %}">Cancel</a>{% endif %}
+</form></div></section>{% endblock %}

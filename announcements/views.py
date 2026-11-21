@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
+from django.forms import modelform_factory
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -235,6 +237,35 @@ def announcement_edit(request, pk):
 
 
 @login_required
+def announcement_delete(request, pk):
+    """Hard-delete never-submitted drafts; retain reviewed/published records in the archive."""
+    item = get_object_or_404(Announcement, pk=pk)
+    allowed = (item.status == Announcement.Status.DRAFT and
+               (is_admin(request.user) or item.created_by_id == request.user.pk))
+    if not allowed:
+        raise PermissionDenied
+    if request.method == 'POST':
+        # Store file references before cascading; delete files only after DB commit.
+        files = [(attachment.file.storage, attachment.file.name)
+                 for attachment in item.attachments.all() if attachment.file]
+        with transaction.atomic():
+            title = item.title
+            item.delete()
+            log(request, 'draft_deleted', details=f'Deleted draft: {title[:150]}')
+            if files:
+                def remove_files():
+                    for storage, path in files:
+                        storage.delete(path)
+                transaction.on_commit(remove_files)
+        messages.success(request, 'Draft deleted.')
+        return redirect('manage_list')
+    return render(request, 'announcements/confirm_delete.html', {
+        'item_name': item.title, 'kind': 'draft announcement', 'cancel_url': 'announcement_detail',
+        'cancel_pk': item.pk,
+    })
+
+
+@login_required
 @require_POST
 def announcement_submit(request, pk):
     item = get_object_or_404(Announcement, pk=pk)
@@ -366,18 +397,53 @@ def category_list(request):
     return render(request, 'announcements/categories.html', {'categories': Category.objects.all()})
 
 
+def category_form_class():
+    return modelform_factory(Category, fields=('name', 'description'))
+
+
 @login_required
 def category_create(request):
     require_admin(request)
-    from django.forms import modelform_factory
-    CategoryForm = modelform_factory(Category, fields=('name', 'description'))
-    form = CategoryForm(request.POST or None)
+    form = category_form_class()(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         category = form.save()
         log(request, 'category_created', details=category.name)
         messages.success(request, 'Category created.')
         return redirect('category_list')
-    return render(request, 'announcements/category_form.html', {'form': form})
+    return render(request, 'announcements/category_form.html', {'form': form, 'editing': False})
+
+
+@login_required
+def category_edit(request, pk):
+    require_admin(request)
+    category = get_object_or_404(Category, pk=pk)
+    form = category_form_class()(request.POST or None, instance=category)
+    if request.method == 'POST' and form.is_valid():
+        category = form.save()
+        log(request, 'category_updated', details=category.name)
+        messages.success(request, 'Category updated.')
+        return redirect('category_list')
+    return render(request, 'announcements/category_form.html', {'form': form, 'editing': True})
+
+
+@login_required
+def category_delete(request, pk):
+    require_admin(request)
+    category = get_object_or_404(Category, pk=pk)
+    if request.method == 'POST':
+        try:
+            with transaction.atomic():
+                name = category.name
+                category.delete()
+                log(request, 'category_deleted', details=name)
+        except ProtectedError:
+            messages.error(request, 'This category is in use and cannot be deleted. Rename it instead.')
+        else:
+            messages.success(request, 'Category deleted.')
+        return redirect('category_list')
+    return render(request, 'announcements/confirm_delete.html', {
+        'item_name': category.name, 'kind': 'category', 'cancel_url': 'category_list',
+    })
 
 
 @login_required

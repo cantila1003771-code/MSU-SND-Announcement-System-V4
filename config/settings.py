@@ -41,7 +41,7 @@ if os.environ.get('MYSQL_DATABASE'):
         'USER': os.environ.get('MYSQL_USER', 'msu_snd'),
         'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
         'HOST': os.environ.get('MYSQL_HOST', '127.0.0.1'),
-        'PORT': os.environ.get('MYSQL_PORT', '3306'),
+        'PORT': os.environ.get('MYSQL_PORT', '3308'),
         'OPTIONS': {'charset': 'utf8mb4'},
     }}
 else:
