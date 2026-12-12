@@ -1,4 +1,7 @@
 """Environment-based Django settings for the MSU SND announcement portal."""
+
+from dotenv import load_dotenv
+load_dotenv()
 import os
 from pathlib import Path
 

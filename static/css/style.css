@@ -220,3 +220,73 @@ a,button,input,select,textarea { -webkit-tap-highlight-color:transparent; }
   .feature-card:hover,.btn:hover { transform:none; }
   html { scroll-behavior:auto; }
 }
+
+
+/* Bootstrap Administrator Dashboard customization */
+
+.dashboard-page {
+    max-width: 1600px;
+    margin-inline: auto;
+}
+
+.btn-msu-maroon {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #760611;
+    --bs-btn-border-color: #760611;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #57040c;
+    --bs-btn-hover-border-color: #57040c;
+    --bs-btn-focus-shadow-rgb: 118, 6, 17;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #57040c;
+    --bs-btn-active-border-color: #57040c;
+
+    background-color: #760611;
+    color: #fff;
+    border: 1px solid #760611;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+}
+
+.btn-msu-maroon:hover {
+    background-color: #57040c;
+    color: #fff;
+}
+
+.dashboard-announcement-link {
+    color: #760611;
+}
+
+.dashboard-announcement-link:hover {
+    color: #57040c;
+    text-decoration: underline !important;
+}
+
+.dashboard-page .card {
+    border-radius: 12px;
+}
+
+.dashboard-page .card-header {
+    border-radius: 12px 12px 0 0;
+}
+
+.dashboard-page .table th {
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.dashboard-page .table td {
+    font-size: 0.9rem;
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-page h1 {
+        font-size: 1.65rem;
+    }
+
+    .dashboard-page .display-6 {
+        font-size: 1.8rem;
+    }
+}
+
